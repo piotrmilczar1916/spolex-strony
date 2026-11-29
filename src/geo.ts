@@ -62,8 +62,11 @@ export function firmsNearRoute(firms: Firm[], line: LngLat[], maxKm: number, end
     lng >= minLng - padLng && lng <= maxLng + padLng && lat >= minLat - padLat && lat <= maxLat + padLat;
   for (const firm of firms) {
     const sites = firm.sites?.length ? firm.sites : [{ kind: 'siedziba' as const, label: firm.city, lngLat: firm.lngLat, approx: firm.approx }];
+    // tatę interesują zakłady: jeśli firma je ma, siedziba (często biuro) nie liczy się do trasy
+    const plants = sites.filter((x) => x.kind === 'zakład');
+    const candidates = plants.length ? plants : sites;
     let best: NearbyFirm | null = null;
-    for (const site of sites) {
+    for (const site of candidates) {
       if (!inBox(site.lngLat)) continue;
       const { distKm, alongKm, overshootKm } = pointToRouteKm(site.lngLat, line);
       if (distKm <= maxKm && overshootKm <= endTolKm && (!best || distKm < best.distKm)) best = { firm, site, distKm, alongKm };

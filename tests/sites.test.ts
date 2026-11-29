@@ -52,3 +52,10 @@ test('krótka nazwa do wyszukiwania po nazwie', () => {
   expect(shortName('Gospodarstwo Pasieczne „Miodowy Las” Sp. z o.o.')).toBe('Miodowy Las');
   expect(shortName('Alfa Polska S.A.')).toBe('Alfa Polska');
 });
+
+test('„także X”, „oddz.” i sam „Drugi zakład” — miejscowość główna też jest zakładem', () => {
+  expect(siteSpecs({ ...base, 'Miejscowość': 'Lisków (także Linne)' }).map((x) => x.kind)).toEqual(['zakład', 'zakład']);
+  expect(siteSpecs({ ...base, 'Miejscowość': 'Rzeszów (oddz. Prusice)' }).map((x) => x.kind)).toEqual(['zakład', 'zakład']);
+  const s = siteSpecs({ ...base, 'Miejscowość': 'Kotowo', 'Uwagi handlowe': 'Drób. Drugi zakład: ul. Polna 1, 00-001 Alfowo.' });
+  expect(s.map((x) => x.kind)).toEqual(['zakład', 'zakład']);
+});

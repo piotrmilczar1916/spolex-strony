@@ -66,3 +66,15 @@ test('firma z siedzibą daleko, ale zakładem przy trasie — liczy się zakład
   expect(near[0].site.label).toBe('Z1');
   expect(near[0].distKm).toBeLessThan(5);
 });
+
+test('firma z zakładami: siedziba przy trasie (np. biuro) nie wciąga firmy na listę', () => {
+  const line: LngLat[] = [[18, 52], [18, 53]];
+  const near = firmsNearRoute([firm('biuro', [18.01, 52.5], [[21, 50]])], line, 30);
+  expect(near).toHaveLength(0);
+});
+
+test('firma z zakładami: wybierany jest zakład, nawet gdy siedziba jest bliżej trasy', () => {
+  const line: LngLat[] = [[18, 52], [18, 53]];
+  const near = firmsNearRoute([firm('x', [18.0, 52.5], [[18.2, 52.6]])], line, 30);
+  expect(near[0].site.kind).toBe('zakład');
+});

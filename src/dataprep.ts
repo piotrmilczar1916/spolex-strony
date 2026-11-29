@@ -87,8 +87,8 @@ export function siteSpecs(m: Record<string, any>): SiteSpec[] {
   if ((mm = paren.match(/^(?:nowy\s+)?zak[łl]ad(?:y)?\s*:\s*(.+)$/i))) towns(mm[1]).forEach((t) => extra.push(townSpec('zakład', t)));
   else if ((mm = paren.match(/^siedziba[^:]*:\s*(.+)$/i))) { primaryKind = 'zakład'; extra.push(townSpec('siedziba', mm[1].trim())); }
   else if (/^zak[łl]ad$/i.test(paren)) primaryKind = 'zakład';
-  else if ((mm = paren.match(/^także\s+(.+)$/i))) towns(mm[1]).forEach((t) => extra.push(townSpec('zakład', t)));
-  else if ((mm = paren.match(/oddz(?:iał|\.)\s*(?:w\s+)?(.+)$/i))) extra.push(townSpec('zakład', mm[1].trim()));
+  else if ((mm = paren.match(/^także\s+(.+)$/i))) { primaryKind = 'zakład'; towns(mm[1]).forEach((t) => extra.push(townSpec('zakład', t))); }
+  else if ((mm = paren.match(/oddz(?:iał|\.)\s*(?:w\s+)?(.+)$/i))) { primaryKind = 'zakład'; extra.push(townSpec('zakład', mm[1].trim())); }
 
   const notes = protect(val(m['Uwagi handlowe']));
   const re = /(Drugi zakład|Zakłady produkcyjne|Zakład produkcyjny|Zakład uboju [A-ZĄĆĘŁŃÓŚŹŻ]+|Zakład|Siedziba)\s*:\s*([^;]+?)(?=,\s*tel|;|\.\s|\.$|$)/g;
@@ -103,6 +103,8 @@ export function siteSpecs(m: Record<string, any>): SiteSpec[] {
     extra.push(spec);
   }
 
+  // „Drugi zakład” bez „Zakład:” oznacza, że pod adresem głównym też jest zakład
+  if (/Drugi zakład\s*:/.test(notes) && !/Zakład(?: produkcyjny)?\s*:/.test(notes)) primaryKind = 'zakład';
   const primary: SiteSpec = { kind: primaryKind, label: city || val(m['Adres']), queries: geocodeQueries(m) };
   const seen = new Set([foldTxt(primary.label)]);
   return [primary, ...extra.filter((e) => (seen.has(foldTxt(e.label)) ? false : (seen.add(foldTxt(e.label)), true)))];
