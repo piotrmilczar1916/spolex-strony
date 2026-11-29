@@ -183,3 +183,72 @@ a { color: var(--blue); text-decoration: none; }
 
 /* ---------- komunikat ---------- */
 .toast { position: fixed; left: 50%; bottom: 180px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px; z-index: 60; box-shadow: var(--shadow); max-width: 90vw; text-align: center; }
+
+/* ---------- numeracja, cel, sortowanie ---------- */
+.order-badge { flex: none; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; color: #fff; font-weight: 750; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.card-title .order-badge { margin-top: 3px; }
+.seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 3px; margin-top: 10px; }
+.seg-btn { flex: 1; border: 0; background: none; height: 36px; border-radius: 9px; font-weight: 650; font-size: 13.5px; color: var(--ink-2); }
+.seg-btn.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(17,20,24,.12); }
+.seg-btn.prio-A.on { background: var(--green); color: #fff; }
+.seg-btn.prio-B.on { background: #e6a700; color: #fff; }
+.seg-btn.prio-C.on { background: #9aa3ad; color: #fff; }
+.dest-row { display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); margin: 0 8px 6px; padding: 10px 12px; border: 0; border-radius: 14px; background: #fdf1f0; text-align: left; }
+.dest-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px #fff; flex: none; margin: 0 7px; }
+.chev { font-size: 22px; color: var(--ink-3); }
+.add-row { padding: 0 20px 4px; }
+
+/* ---------- karta: znaczniki, lokalizacje, sekretariat ---------- */
+.tag { display: inline-block; margin: 8px 6px 0 0; font-size: 12px; font-weight: 650; border-radius: 8px; padding: 4px 8px; background: var(--soft); color: var(--ink-2); }
+.tag-dest { background: #fdecea; color: var(--red); }
+.sites { margin-top: 12px; display: grid; gap: 6px; }
+.site-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.35; }
+.site-row em { color: var(--green); font-style: normal; font-weight: 650; }
+.site-ico { flex: none; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.site-ico.hq { background: var(--ink); color: #fff; }
+.site-ico.plant { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.secretariat { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink); font-size: 14px; }
+.secretariat span { color: var(--ink-3); }
+.card-actions.one { grid-template-columns: 1fr; }
+.danger { color: var(--red); }
+
+/* ---------- przycisk satelity ---------- */
+.map-btn { position: fixed; right: 12px; top: calc(196px + var(--safe-top)); z-index: 9; height: 38px; padding: 0 14px; border-radius: 19px; border: 0; background: #fff; box-shadow: var(--shadow); font-weight: 700; font-size: 13.5px; }
+.map-btn.on { background: var(--ink); color: #fff; }
+
+/* ---------- podsumowanie trasy ---------- */
+.summary { padding: 0 20px 20px; }
+.summary .card-title h2 { margin-top: 6px; }
+.sum-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; min-height: 60px; align-items: center; }
+.sum-stats .spinner, .sum-stats .muted { grid-column: 1 / -1; justify-self: center; }
+.stat { background: var(--soft); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-size: 17px; letter-spacing: -.01em; }
+.stat span { font-size: 11.5px; color: var(--ink-3); }
+.timeline { position: relative; margin-bottom: 14px; }
+.timeline::before { content: ''; position: absolute; left: 13px; top: 18px; bottom: 18px; width: 2px; background: var(--line); }
+.tl-item { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.tl-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 750; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #fff; z-index: 1; }
+.tl-dot.start { background: var(--ink); transform: scale(.6); }
+.tl-dot.end { background: var(--red); transform: scale(.7); }
+.tl-text { flex: 1; min-width: 0; }
+.tl-title { font-weight: 650; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-sub { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn.small { width: 36px; height: 36px; font-size: 22px; margin: 0; color: var(--ink-3); }
+
+/* ---------- formularz dodawania firmy ---------- */
+.modal-card.tall { max-height: 92dvh; display: flex; flex-direction: column; }
+.f-scroll { overflow-y: auto; flex: 1; margin: 0 -20px; padding: 0 20px 6px; }
+.f-label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); margin: 16px 0 6px; }
+.f-input { width: 100%; height: 48px; border-radius: 12px; border: 1.5px solid #dcdfe3; padding: 0 14px; font-size: 16px; outline: none; background: #fff; margin-bottom: 8px; }
+.f-input:focus { border-color: var(--ink); }
+.f-area { height: auto; padding: 12px 14px; resize: none; font-family: inherit; }
+.f-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.f-row { display: flex; gap: 8px; }
+.f-row .f-input { flex: 1; }
+.f-row .btn-ghost { margin-top: 0; }
+.f-place { font-weight: 650; font-size: 14.5px; margin-bottom: 2px; }
+.f-place:not(.muted) { color: var(--green); }
+.f-suggest { margin-top: -4px; }
+.f-hint { font-size: 12.5px; margin-top: 10px; text-align: center; }
+.modal-card.tall .btn-ghost.btn-block { margin: 6px 0 8px; }
+.btn:disabled { opacity: .35; }

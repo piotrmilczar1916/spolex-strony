@@ -8,6 +8,13 @@ export const ALL_TYPES = [
   'Mleczarskie i inne', 'Mięso – drób', 'Mięso – wieprzowina/wołowina', 'Ryby',
 ];
 
+/** Wszystkie branże: stała lista z bazy + nowe kategorie z firm dodanych na telefonie. */
+export function allTypes(firms: { types: string[] }[]): string[] {
+  const extra = new Set<string>();
+  firms.forEach((f) => f.types.forEach((t) => !ALL_TYPES.includes(t) && extra.add(t)));
+  return [...ALL_TYPES, ...[...extra].sort((a, b) => a.localeCompare(b, 'pl'))];
+}
+
 export interface RouteBarHandlers {
   onOrigin(s: Suggestion | 'here'): void;
   onDestination(s: Suggestion): void;
@@ -89,7 +96,7 @@ export function createRouteBar(store: Store, handlers: RouteBarHandlers): HTMLEl
 
   function openTypes() {
     const chosen = new Set(store.get().types);
-    const list = h('div', { class: 'types-list' }, ...ALL_TYPES.map((t) => {
+    const list = h('div', { class: 'types-list' }, ...allTypes(store.get().firms).map((t) => {
       const cb = h('input', { type: 'checkbox', checked: chosen.has(t) });
       cb.addEventListener('change', () => (cb.checked ? chosen.add(t) : chosen.delete(t)));
       return h('label', { class: 'types-row' }, cb, h('span', {}, t));
