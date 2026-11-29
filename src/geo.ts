@@ -10,11 +10,17 @@ export function haversineKm(a: LngLat, b: LngLat): number {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** Rzut punktu na najbliższy odcinek trasy (lokalna projekcja równoodległościowa). */
-export function pointToRouteKm(p: LngLat, line: LngLat[]): { distKm: number; alongKm: number } {
-  let best = { distKm: Infinity, alongKm: 0 };
+/**
+ * Rzut punktu na najbliższy odcinek trasy (lokalna projekcja równoodległościowa).
+ * `overshootKm` > 0, gdy najbliższy rzut wypada przed początkiem albo za końcem trasy
+ * (punkt leży „za plecami” albo za celem).
+ */
+export function pointToRouteKm(p: LngLat, line: LngLat[]): { distKm: number; alongKm: number; overshootKm: number } {
+  if (line.length === 1) return { distKm: haversineKm(p, line[0]), alongKm: 0, overshootKm: haversineKm(p, line[0]) };
+  let best = { distKm: Infinity, alongKm: 0, overshootKm: 0 };
   let walked = 0;
-  for (let i = 0; i < line.length - 1; i++) {
+  const last = line.length - 2;
+  for (let i = 0; i <= last; i++) {
     const a = line[i];
     const b = line[i + 1];
     const kx = 111.32 * Math.cos(rad((a[1] + b[1] + p[1]) / 3));
@@ -24,19 +30,25 @@ export function pointToRouteKm(p: LngLat, line: LngLat[]): { distKm: number; alo
     const px = (p[0] - a[0]) * kx;
     const py = (p[1] - a[1]) * ky;
     const segLen2 = bx * bx + by * by;
-    const t = segLen2 > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / segLen2)) : 0;
+    const segLen = Math.sqrt(segLen2);
+    const raw = segLen > 0 ? (px * bx + py * by) / segLen : 0; // km wzdłuż odcinka, bez obcinania
+    const t = segLen > 0 ? Math.max(0, Math.min(1, raw / segLen)) : 0;
     const dx = px - t * bx;
     const dy = py - t * by;
     const d = Math.sqrt(dx * dx + dy * dy);
-    const segLen = Math.sqrt(segLen2);
-    if (d < best.distKm) best = { distKm: d, alongKm: walked + t * segLen };
+    if (d < best.distKm) {
+      let overshootKm = 0;
+      if (i === 0 && raw < 0) overshootKm = -raw;
+      if (i === last && raw > segLen) overshootKm = raw - segLen;
+      best = { distKm: d, alongKm: walked + t * segLen, overshootKm };
+    }
     walked += segLen;
   }
-  if (line.length === 1) best = { distKm: haversineKm(p, line[0]), alongKm: 0 };
   return best;
 }
 
-export function firmsNearRoute(firms: Firm[], line: LngLat[], maxKm: number): NearbyFirm[] {
+/** Firmy w pasie `maxKm` od trasy, tylko „w kierunku celu”: bez firm za startem i za celem (tolerancja `endTolKm`). */
+export function firmsNearRoute(firms: Firm[], line: LngLat[], maxKm: number, endTolKm = 3): NearbyFirm[] {
   if (line.length === 0) return [];
   let [minLng, minLat, maxLng, maxLat] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const [lng, lat] of line) {
@@ -49,8 +61,8 @@ export function firmsNearRoute(firms: Firm[], line: LngLat[], maxKm: number): Ne
   for (const firm of firms) {
     const [lng, lat] = firm.lngLat;
     if (lng < minLng - padLng || lng > maxLng + padLng || lat < minLat - padLat || lat > maxLat + padLat) continue;
-    const { distKm, alongKm } = pointToRouteKm(firm.lngLat, line);
-    if (distKm <= maxKm) result.push({ firm, distKm, alongKm });
+    const { distKm, alongKm, overshootKm } = pointToRouteKm(firm.lngLat, line);
+    if (distKm <= maxKm && overshootKm <= endTolKm) result.push({ firm, distKm, alongKm });
   }
   return result.sort((a, b) => a.alongKm - b.alongKm);
 }

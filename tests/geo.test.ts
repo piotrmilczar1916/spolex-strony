@@ -36,3 +36,24 @@ test('firmsNearRoute zostawia firmy do maxKm, sortuje po alongKm', () => {
   const near = firmsNearRoute(firms, line, 30);
   expect(near.map((n) => n.firm.id)).toEqual(['early', 'late']);
 });
+
+test('firmy za startem i za celem nie są „w kierunku celu”', () => {
+  const line: LngLat[] = [[18, 52], [18, 53]];
+  const kmLat = (km: number) => km / 110.574;
+  const firms = [
+    firm('za-startem', [18, 52 - kmLat(22)]),
+    firm('tuz-za-startem', [18, 52 - kmLat(2)]),
+    firm('po-drodze', [18.1, 52.5]),
+    firm('za-celem', [18, 53 + kmLat(22)]),
+    firm('tuz-za-celem', [18, 53 + kmLat(2)]),
+  ];
+  const ids = firmsNearRoute(firms, line, 30).map((n) => n.firm.id);
+  expect(ids).toEqual(['tuz-za-startem', 'po-drodze', 'tuz-za-celem']);
+});
+
+test('pointToRouteKm podaje, o ile rzut wypada poza początek lub koniec trasy', () => {
+  const line: LngLat[] = [[18, 52], [18, 53]];
+  expect(pointToRouteKm([18, 51.8], line).overshootKm).toBeGreaterThan(20);
+  expect(pointToRouteKm([18, 52.5], line).overshootKm).toBe(0);
+  expect(pointToRouteKm([18, 53.2], line).overshootKm).toBeGreaterThan(20);
+});
