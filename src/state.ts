@@ -17,6 +17,7 @@ export interface AppState {
   priorities: Set<string>;
   types: Set<string>;
   selected: string[];
+  sortMode: 'route' | 'detour';
   status: 'idle' | 'loading' | 'error';
   error?: string;
 }
@@ -31,9 +32,10 @@ export function initialState(firms: Firm[]): AppState {
     route: null,
     nearby: [],
     maxKm: DEFAULT_MAX_KM,
-    priorities: new Set(),
+    priorities: new Set(['A', 'B', 'C']),
     types: new Set(),
     selected: [],
+    sortMode: 'route',
     status: 'idle',
   };
 }
@@ -45,9 +47,9 @@ export const sortKey = (n: NearbyFirm) => n.detourKm ?? 2 * n.distKm;
 export function visibleNearby(s: AppState): NearbyFirm[] {
   return s.nearby
     .filter((n) => n.distKm <= s.maxKm)
-    .filter((n) => s.priorities.size === 0 || s.priorities.has(n.firm.priority))
+    .filter((n) => n.firm.priority === '' || s.priorities.has(n.firm.priority))
     .filter((n) => s.types.size === 0 || n.firm.types.some((t) => s.types.has(t)))
-    .sort((a, b) => sortKey(a) - sortKey(b));
+    .sort((a, b) => (s.sortMode === 'route' ? a.alongKm - b.alongKm : sortKey(a) - sortKey(b)));
 }
 
 export function createStore(init: AppState) {

@@ -1,4 +1,4 @@
-import { ROUTERS, RoutingError, computeDetours, fetchRoute } from '../src/routing';
+import { ROUTERS, RoutingError, computeDetours, fetchRoute, fetchRouteVia } from '../src/routing';
 import type { Firm, LngLat, NearbyFirm } from '../src/types';
 
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
@@ -29,9 +29,10 @@ test('wszystkie serwery zawodzą → RoutingError', async () => {
   await expect(fetchRoute(A, B, () => ok({ code: 'NoRoute' }))).rejects.toBeInstanceOf(RoutingError);
 });
 
-const nf = (i: number): NearbyFirm => ({
-  firm: { id: `f${i}`, lngLat: [17 + i * 0.001, 53] } as Firm, distKm: 5, alongKm: i,
-});
+const nf = (i: number): NearbyFirm => {
+  const lngLat: LngLat = [17 + i * 0.001, 53];
+  return { firm: { id: `f${i}`, lngLat } as Firm, site: { kind: 'siedziba', label: '', lngLat, approx: false }, distKm: 5, alongKm: i };
+};
 
 /** Fałszywa macierz: każda firma dokłada 10 km i 8 min; start→cel 300 km. */
 function tableFetch(calls: number[]) {
@@ -69,4 +70,11 @@ test('komórka null z OSRM (brak drogi) nie daje fałszywego „na trasie”', a
   const f = () => ok({ code: 'Ok', distances: [[null, 300000], [160000, 0]], durations: [[null, 12000], [6000, 0]] });
   const r = await computeDetours(A, B, [nf(1)], f as typeof fetch);
   expect(r[0].detourKm).toBeUndefined();
+});
+
+test('fetchRouteVia wysyła wszystkie punkty po kolei', async () => {
+  let url = '';
+  const r = await fetchRouteVia([A, [17.5, 53], B], (u: any) => { url = String(u); return ok(routeBody); });
+  expect(url).toContain('16.90000,52.40000;17.50000,53.00000;18.60000,54.30000');
+  expect(r.distanceKm).toBe(300);
 });

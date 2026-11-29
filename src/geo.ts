@@ -58,11 +58,17 @@ export function firmsNearRoute(firms: Firm[], line: LngLat[], maxKm: number, end
   const padLat = maxKm / 110;
   const padLng = maxKm / (111.32 * Math.cos(rad((minLat + maxLat) / 2)));
   const result: NearbyFirm[] = [];
+  const inBox = ([lng, lat]: LngLat) =>
+    lng >= minLng - padLng && lng <= maxLng + padLng && lat >= minLat - padLat && lat <= maxLat + padLat;
   for (const firm of firms) {
-    const [lng, lat] = firm.lngLat;
-    if (lng < minLng - padLng || lng > maxLng + padLng || lat < minLat - padLat || lat > maxLat + padLat) continue;
-    const { distKm, alongKm, overshootKm } = pointToRouteKm(firm.lngLat, line);
-    if (distKm <= maxKm && overshootKm <= endTolKm) result.push({ firm, distKm, alongKm });
+    const sites = firm.sites?.length ? firm.sites : [{ kind: 'siedziba' as const, label: firm.city, lngLat: firm.lngLat, approx: firm.approx }];
+    let best: NearbyFirm | null = null;
+    for (const site of sites) {
+      if (!inBox(site.lngLat)) continue;
+      const { distKm, alongKm, overshootKm } = pointToRouteKm(site.lngLat, line);
+      if (distKm <= maxKm && overshootKm <= endTolKm && (!best || distKm < best.distKm)) best = { firm, site, distKm, alongKm };
+    }
+    if (best) result.push(best);
   }
   return result.sort((a, b) => a.alongKm - b.alongKm);
 }

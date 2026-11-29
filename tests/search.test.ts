@@ -3,7 +3,7 @@ import type { Firm } from '../src/types';
 
 const f = (name: string, brands = ''): Firm => ({
   id: name, name, brands, priority: 'A', types: ['Ryby'], city: 'X', address: '', phone: '', email: '', www: '',
-  people: [], peopleSource: '', lngLat: [18, 52], approx: false,
+  people: [], peopleSource: '', lngLat: [18, 52], approx: false, sites: [],
 });
 const firms = [f('MLEKOALFA'), f('SM MLEKOWO w Betowie', 'Łąkowe'), f('Zakłady Mięsne Łękowo Sp. z o.o.'), f('Gamma Mlekowska')];
 

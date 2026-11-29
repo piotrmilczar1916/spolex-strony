@@ -5,6 +5,13 @@ export interface Person {
   title: string;
 }
 
+export interface Site {
+  kind: 'siedziba' | 'zakład';
+  label: string;
+  lngLat: LngLat;
+  approx: boolean;
+}
+
 export interface Firm {
   id: string;
   name: string;
@@ -20,10 +27,17 @@ export interface Firm {
   peopleSource: string;
   lngLat: LngLat;
   approx: boolean;
+  /** Wszystkie lokalizacje firmy (siedziba i zakłady); pierwsza = główna. */
+  sites: Site[];
+  /** Firma dodana ręcznie na telefonie (nie z bazy). */
+  own?: boolean;
+  note?: string;
 }
 
 export interface NearbyFirm {
   firm: Firm;
+  /** Lokalizacja firmy najbliższa trasie (siedziba albo zakład). */
+  site: Site;
   distKm: number;
   alongKm: number;
   detourKm?: number;

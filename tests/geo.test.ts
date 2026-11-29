@@ -1,9 +1,10 @@
 import { firmsNearRoute, haversineKm, pointToRouteKm } from '../src/geo';
 import type { Firm, LngLat } from '../src/types';
 
-const firm = (id: string, lngLat: LngLat): Firm => ({
+const firm = (id: string, lngLat: LngLat, plants: LngLat[] = []): Firm => ({
   id, name: id, priority: 'A', types: [], city: '', address: '', phone: '', email: '', www: '',
   brands: '', people: [], peopleSource: '', lngLat, approx: false,
+  sites: [{ kind: 'siedziba', label: 'S', lngLat, approx: false }, ...plants.map((p, i) => ({ kind: 'zakład' as const, label: `Z${i + 1}`, lngLat: p, approx: false }))],
 });
 
 test('haversine Poznań–Gdańsk', () => {
@@ -56,4 +57,12 @@ test('pointToRouteKm podaje, o ile rzut wypada poza początek lub koniec trasy',
   expect(pointToRouteKm([18, 51.8], line).overshootKm).toBeGreaterThan(20);
   expect(pointToRouteKm([18, 52.5], line).overshootKm).toBe(0);
   expect(pointToRouteKm([18, 53.2], line).overshootKm).toBeGreaterThan(20);
+});
+
+test('firma z siedzibą daleko, ale zakładem przy trasie — liczy się zakład', () => {
+  const line: LngLat[] = [[18, 52], [18, 53]];
+  const near = firmsNearRoute([firm('x', [21, 52.2], [[18.05, 52.6]])], line, 30);
+  expect(near).toHaveLength(1);
+  expect(near[0].site.label).toBe('Z1');
+  expect(near[0].distKm).toBeLessThan(5);
 });

@@ -1,4 +1,4 @@
-import type { Firm, LngLat, Person } from './types';
+import type { Firm, LngLat, Person, Site } from './types';
 
 const EMPTY = new Set(['', 'do uzupełnienia', '—', '-', 'do ustalenia']);
 const TYPE_NAMES: Record<string, string> = {
@@ -37,6 +37,8 @@ export function geocodeQueries(m: Record<string, any>): GeoQuery[] {
     const town = post ? post[1].trim() : cleanCity(val(m['Miejscowość']));
     if (/\d/.test(street) && town) q.push({ q: `${street}, ${town}, Polska`, exact: true });
   }
+  const poiTown = post ? post[1].trim() : cleanCity(val(m['Miejscowość']));
+  if (m.name && poiTown) q.push({ q: `${shortName(m.name)}, ${poiTown}, Polska`, exact: true });
   if (post) q.push({ q: `${post[1].trim()}, Polska`, exact: false });
   const city = cleanCity(val(m['Miejscowość']));
   if (city) q.push({ q: `${city}, Polska`, exact: false });
@@ -44,10 +46,73 @@ export function geocodeQueries(m: Record<string, any>): GeoQuery[] {
   return q.filter((x) => (seen.has(x.q) ? false : (seen.add(x.q), true)));
 }
 
+const LEGAL = /\b(sp\.?\s*z\s*o\.?\s*o\.?|s\.\s?a\.|sp\.\s?k\.?|sp\.\s?j\.?|ska|s\.c\.|spółka (?:akcyjna|jawna|komandytowa|z ograniczoną odpowiedzialnością))/gi;
+
+/** Rdzeń nazwy do wyszukiwania zakładu po nazwie (bez form prawnych i dopisków). */
+export function shortName(name: string): string {
+  const quoted = name.match(/[„"“]([^”"]+)[”"]/);
+  if (quoted) return quoted[1].trim();
+  const base = name.replace(/\(.*?\)/g, ' ').split(/\s[–—-]\s/)[0].replace(LEGAL, ' ').replace(/[,]/g, ' ');
+  return base.split(/\s+/).filter(Boolean).slice(0, 4).join(' ');
+}
+
+/** Trafienie geokodera w miejscowość/granicę administracyjną = tylko przybliżenie. */
+export function isPreciseHit(category?: string, _type?: string): boolean {
+  return category !== 'place' && category !== 'boundary';
+}
+
+export interface SiteSpec {
+  kind: Site['kind'];
+  label: string;
+  queries: GeoQuery[];
+}
+
+const ABBR = /\b(ul|al|os|pl|k|gm|pow|nr)\.\s|\b([A-ZĄĆĘŁŃÓŚŹŻ])\.\s/g;
+const protect = (s: string) => s.replace(ABBR, (m) => m.replace('. ', '§ '));
+const unprotect = (s: string) => s.replace(/§ /g, '. ');
+const foldTxt = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').trim();
+const towns = (s: string) => s.split(/,|\s+i\s+/).map((t) => t.trim()).filter(Boolean);
+
+/** Lokalizacje firmy: główna (z adresu/miejscowości) i dodatkowe zakłady/siedziba z dopisków i uwag. */
+export function siteSpecs(m: Record<string, any>): SiteSpec[] {
+  const rawCity = val(m['Miejscowość']);
+  const city = cleanCity(rawCity);
+  const paren = rawCity.match(/\(([^)]*)\)/)?.[1]?.trim() ?? '';
+  let primaryKind: Site['kind'] = 'siedziba';
+  const extra: SiteSpec[] = [];
+  const townSpec = (kind: Site['kind'], town: string): SiteSpec =>
+    ({ kind, label: town, queries: geocodeQueries({ name: m.name, Adres: '', 'Miejscowość': town }) });
+
+  let mm: RegExpMatchArray | null;
+  if ((mm = paren.match(/^(?:nowy\s+)?zak[łl]ad(?:y)?\s*:\s*(.+)$/i))) towns(mm[1]).forEach((t) => extra.push(townSpec('zakład', t)));
+  else if ((mm = paren.match(/^siedziba[^:]*:\s*(.+)$/i))) { primaryKind = 'zakład'; extra.push(townSpec('siedziba', mm[1].trim())); }
+  else if (/^zak[łl]ad$/i.test(paren)) primaryKind = 'zakład';
+  else if ((mm = paren.match(/^także\s+(.+)$/i))) towns(mm[1]).forEach((t) => extra.push(townSpec('zakład', t)));
+  else if ((mm = paren.match(/oddz(?:iał|\.)\s*(?:w\s+)?(.+)$/i))) extra.push(townSpec('zakład', mm[1].trim()));
+
+  const notes = protect(val(m['Uwagi handlowe']));
+  const re = /(Drugi zakład|Zakłady produkcyjne|Zakład produkcyjny|Zakład uboju [A-ZĄĆĘŁŃÓŚŹŻ]+|Zakład|Siedziba)\s*:\s*([^;]+?)(?=,\s*tel|;|\.\s|\.$|$)/g;
+  for (const hit of notes.matchAll(re)) {
+    const label = unprotect(hit[2]).trim();
+    const town = label.match(/\d{2}-\d{3}\s+([^,;()]+)/)?.[1]?.trim() ?? label.split(',')[0].trim();
+    const spec: SiteSpec = { kind: hit[1] === 'Siedziba' ? 'siedziba' : 'zakład', label, queries: geocodeQueries({ name: m.name, Adres: /\d/.test(label) ? label : '', 'Miejscowość': town }) };
+    if (spec.kind === 'siedziba') {
+      if (foldTxt(town) === foldTxt(city) || foldTxt(label) === foldTxt(city)) continue; // siedziba = miejscowość główna
+      primaryKind = 'zakład';
+    }
+    extra.push(spec);
+  }
+
+  const primary: SiteSpec = { kind: primaryKind, label: city || val(m['Adres']), queries: geocodeQueries(m) };
+  const seen = new Set([foldTxt(primary.label)]);
+  return [primary, ...extra.filter((e) => (seen.has(foldTxt(e.label)) ? false : (seen.add(foldTxt(e.label)), true)))];
+}
+
 export function toFirm(
   m: Record<string, any>,
   people: { people: Person[]; source: string } | undefined,
   geo: { lngLat: LngLat; approx: boolean },
+  sites?: Site[],
 ): Firm {
   const pr = val(m['Priorytet']).toUpperCase();
   return {
@@ -65,5 +130,6 @@ export function toFirm(
     peopleSource: people?.source ?? '',
     lngLat: geo.lngLat,
     approx: geo.approx,
+    sites: sites ?? [{ kind: 'siedziba', label: cleanCity(val(m['Miejscowość'])), lngLat: geo.lngLat, approx: geo.approx }],
   };
 }

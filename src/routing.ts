@@ -39,8 +39,13 @@ async function osrm(path: string, fetchFn: typeof fetch): Promise<any> {
   throw new RoutingError();
 }
 
-export async function fetchRoute(from: LngLat, to: LngLat, fetchFn: typeof fetch = fetch): Promise<Route> {
-  const body = await osrm(`/route/v1/driving/${fmt(from)};${fmt(to)}?overview=full&geometries=geojson`, fetchFn);
+export function fetchRoute(from: LngLat, to: LngLat, fetchFn: typeof fetch = fetch): Promise<Route> {
+  return fetchRouteVia([from, to], fetchFn);
+}
+
+/** Trasa przez wszystkie punkty po kolei (start, przystanki, cel). */
+export async function fetchRouteVia(points: LngLat[], fetchFn: typeof fetch = fetch): Promise<Route> {
+  const body = await osrm(`/route/v1/driving/${points.map(fmt).join(';')}?overview=full&geometries=geojson`, fetchFn);
   const r = body.routes?.[0];
   if (!r) throw new RoutingError();
   return { coords: r.geometry.coordinates, distanceKm: round1(r.distance / 1000), durationMin: Math.round(r.duration / 60) };
@@ -51,7 +56,7 @@ export async function computeDetours(from: LngLat, to: LngLat, nearby: NearbyFir
   for (let start = 0; start < out.length; start += BATCH) {
     const chunk = out.slice(start, start + BATCH);
     const n = chunk.length;
-    const coords = [from, ...chunk.map((c) => c.firm.lngLat), to].map(fmt).join(';');
+    const coords = [from, ...chunk.map((c) => c.site.lngLat), to].map(fmt).join(';');
     const sources = Array.from({ length: n + 1 }, (_, i) => i).join(';');
     const destinations = Array.from({ length: n + 1 }, (_, i) => i + 1).join(';');
     try {

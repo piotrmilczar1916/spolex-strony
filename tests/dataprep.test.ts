@@ -16,7 +16,7 @@ test('kolejność zapytań: pełny adres, uproszczony adres, potem miasto', () =
 
 test('brak adresu → tylko miejscowość', () => {
   const q = geocodeQueries({ ...przyklad, Adres: 'do uzupełnienia', 'Miejscowość': 'Żabokliki k. Siedlec' });
-  expect(q).toEqual([{ q: 'Żabokliki, Polska', exact: false }]);
+  expect(q).toEqual([{ q: 'Przykładowa Spółka, Żabokliki, Polska', exact: true }, { q: 'Żabokliki, Polska', exact: false }]);
 });
 
 test('cleanCity', () => {
