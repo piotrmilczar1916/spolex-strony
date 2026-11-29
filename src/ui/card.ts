@@ -53,13 +53,17 @@ export function renderCard(s: AppState, firmId: string, near: NearbyFirm | undef
   const plants = f.sites.filter((x) => x.kind === 'zakład');
   const approx = (site ?? f.sites[0])?.approx ?? f.approx;
 
-  const sitesBox = f.sites.length > 1 || f.sites[0]?.kind === 'zakład'
+  // zakłady najpierw (tam jeździ tata), siedziba na końcu — chyba że mieści się w zakładzie
+  const sitesBox = f.own ? null : plants.length
     ? h('div', { class: 'sites' },
-        hq ? h('div', { class: 'site-row' }, h('span', { class: 'site-ico hq' }, 'S'), h('span', {}, h('b', {}, 'Siedziba: '), hq.label)) : null,
         ...plants.map((p) => h('div', { class: 'site-row' }, h('span', { class: 'site-ico plant' }, 'Z'),
-          h('span', {}, h('b', {}, 'Zakład: '), p.label, site && site.label === p.label ? h('em', {}, ' · przy trasie') : null))),
+          h('span', {}, h('b', {}, p.hq ? 'Zakład i siedziba: ' : 'Zakład: '), p.label,
+            site && site.label === p.label && plants.length > 1 ? h('em', {}, ' · przy trasie') : null))),
+        hq ? h('div', { class: 'site-row' }, h('span', { class: 'site-ico hq' }, 'S'), h('span', {}, h('b', {}, 'Siedziba: '), hq.label)) : null,
       )
-    : null;
+    : h('div', { class: 'sites' }, h('div', { class: 'site-row' }, h('span', { class: 'site-ico hq' }, 'S'),
+        h('span', {}, h('b', {}, 'Adres: '), f.address && !/uzupełnienia/.test(f.address) ? f.address : (hq?.label ?? f.city),
+          h('span', { class: 'muted' }, ' · nie wiadomo, czy to zakład'))));
 
   const more = h('details', { class: 'more' },
     h('summary', {}, 'Więcej'),

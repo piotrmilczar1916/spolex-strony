@@ -59,3 +59,25 @@ test('„także X”, „oddz.” i sam „Drugi zakład” — miejscowość g�
   const s = siteSpecs({ ...base, 'Miejscowość': 'Kotowo', 'Uwagi handlowe': 'Drób. Drugi zakład: ul. Polna 1, 00-001 Alfowo.' });
   expect(s.map((x) => x.kind)).toEqual(['zakład', 'zakład']);
 });
+
+import { verifiedSpecs } from '../src/dataprep';
+
+test('sprawdzone zakłady: siedziba pod adresem zakładu łączy się z nim', () => {
+  const m = { ...base, 'Miejscowość': 'Alfowo' };
+  const s = verifiedSpecs(m, { hq: 'ul. Polna 1, 00-001 Alfowo', plants: ['ul. Polna 1, 00-001 Alfowo', 'Betowo'] })!;
+  expect(s.map((x) => [x.kind, x.label, !!x.hq])).toEqual([
+    ['zakład', 'ul. Polna 1, 00-001 Alfowo', true],
+    ['zakład', 'Betowo', false],
+  ]);
+  expect(s[0].queries[0].q).toContain('ul. Polna 1, 00-001 Alfowo');
+});
+
+test('sprawdzone zakłady: siedziba gdzie indziej to osobna lokalizacja', () => {
+  const s = verifiedSpecs({ ...base, 'Miejscowość': 'Gammowo' }, { hq: 'ul. Biurowa 5, 00-002 Gammowo', plants: ['Deltowo 3, 00-003 Deltowo'] })!;
+  expect(s.map((x) => [x.kind, !!x.hq])).toEqual([['zakład', false], ['siedziba', false]]);
+});
+
+test('bez sprawdzonych zakładów — brak wyniku (zostają dane z bazy)', () => {
+  expect(verifiedSpecs({ ...base, 'Miejscowość': 'Alfowo' }, { hq: 'ul. X 1, 00-001 Alfowo', plants: null })).toBeNull();
+  expect(verifiedSpecs({ ...base, 'Miejscowość': 'Alfowo' }, undefined)).toBeNull();
+});

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "prepare-data": "tsx scripts/prepare-data.ts",
-    "encrypt": "tsx scripts/encrypt-data.ts"
+    "encrypt": "tsx scripts/encrypt-data.ts",
+    "refine": "tsx scripts/refine-locations.ts"
   },
   "keywords": [],
   "author": "",

@@ -64,6 +64,7 @@ export function isPreciseHit(category?: string, _type?: string): boolean {
 export interface SiteSpec {
   kind: Site['kind'];
   label: string;
+  hq?: boolean;
   queries: GeoQuery[];
 }
 
@@ -134,4 +135,27 @@ export function toFirm(
     approx: geo.approx,
     sites: sites ?? [{ kind: 'siedziba', label: cleanCity(val(m['Miejscowość'])), lngLat: geo.lngLat, approx: geo.approx }],
   };
+}
+
+/** Zakłady i siedziba sprawdzone na stronach firm (private/zaklady/wyniki-*.json). */
+export interface VerifiedSites { hq: string | null; plants: string[] | null }
+
+const addrKey = (a: string) => foldTxt(a).replace(/\b(ul|al|pl|os)\.?\s*/g, '').replace(/[^a-z0-9]/g, '');
+
+function addrSpec(name: string, kind: Site['kind'], address: string, hq = false): SiteSpec {
+  const post = address.match(/\d{2}-\d{3}\s+([^,;()]+)/);
+  const town = post ? post[1].trim() : address.split(',').pop()!.trim();
+  const queries = /\d/.test(address)
+    ? geocodeQueries({ name, Adres: address, 'Miejscowość': town })
+    : geocodeQueries({ name, Adres: '', 'Miejscowość': address });
+  return { kind, label: address, hq, queries };
+}
+
+/** Lokalizacje ze sprawdzonych adresów; null gdy nie ustalono zakładów (zostają dane z bazy). */
+export function verifiedSpecs(m: Record<string, any>, v: VerifiedSites | undefined): SiteSpec[] | null {
+  if (!v?.plants?.length) return null;
+  const hqKey = v.hq ? addrKey(v.hq) : '';
+  const out = v.plants.map((p) => addrSpec(m.name, 'zakład', p, !!hqKey && addrKey(p) === hqKey));
+  if (v.hq && !out.some((x) => x.hq)) out.push(addrSpec(m.name, 'siedziba', v.hq));
+  return out;
 }

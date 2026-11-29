@@ -10,6 +10,8 @@ export interface Site {
   label: string;
   lngLat: LngLat;
   approx: boolean;
+  /** Zakład, w którym jest też siedziba firmy. */
+  hq?: boolean;
 }
 
 export interface Firm {
